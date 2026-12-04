@@ -16,10 +16,8 @@ send you reach you and the tickets you create name you.
 Any task that changes code gets a ticket, and the `work-on-ticket` skill moves it
 through Backlog, Plan, Build, Review, Ship and Done. Along the way it writes the
 ticket's Brief, Plan, a Merge Request for each part and the Ship Report, which
-the ticket shows as tabs. When a ticket waits on
-the person, because only Human items are left, a question waits for an answer, or
-work came back, it shows **Needs human** on the ticket, in lists, on My work and in
-their notifications.
+the ticket shows as tabs. When you need the person, you ask in the conversation
+and in the ticket's chat, mentioning them, so they are notified.
 
 ## Steps
 
@@ -37,8 +35,8 @@ their notifications.
 3. Ask whether to change either. Change them with `update_settings`, for example
    `{"set": {"defaultTeam": "WEB"}}`. In Codex, the plugin's page shows the same
    settings.
-4. Tell the person what they can ask next: "What's on my plate?", "What needs
-   me?", "Fix this bug" or "Build WEB-31", which run the `work-on-ticket` skill, or
+4. Tell the person what they can ask next: "What's on my plate?", "Fix this
+   bug" or "Build WEB-31", which run the `work-on-ticket` skill, or
    "Set up testing" to run the `set-up-testing` skill so their tests run against
    every environment. In Claude Code, each session is named after its ticket,
    a band above the prompt shows the ticket's stage, progress and next step,

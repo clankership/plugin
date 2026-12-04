@@ -29,9 +29,6 @@ const GROUP_ORDER: readonly Stage[] = [
   "canceled",
 ];
 
-/** The sign that something waits on the person, linked to their My clankers page. */
-const NEEDS_YOU = "🙋‍♂️";
-
 /** The columns between the ticket's title and its status. */
 const STATUS_GAP = 2;
 
@@ -124,7 +121,7 @@ export const register: Register = (on) => {
     });
     await $.command.register({
       name: "work",
-      description: "Show your Clanker Ship work: what needs you, then the rest",
+      description: "Show your open Clanker Ship tickets",
     });
     void connect($);
     return next(e);
@@ -160,7 +157,7 @@ export const register: Register = (on) => {
     // picked by a click. A long list scrolls in the band.
     if (!ticket && (await read($, picking))) {
       const failure = await read($, notice);
-      const groups = byStatus(current.work.tickets);
+      const groups = byStatus(current.work);
       // The × sits at the top level, as in the no-ticket band, where the desktop draws its close.
       return (
         <Box>
@@ -239,19 +236,6 @@ export const register: Register = (on) => {
           onLinkPress={(link) => void browse($, link.href)}
         />
       );
-    // A raised hand after the bar when anything waits on the person, this ticket or another: a
-    // link to My clankers, opened in the app's browser pane as the ID's page is.
-    const waiting =
-      live && (current.work.needsYou > 0 || ticket.requests.some((request) => request.blocking));
-    const hand = !waiting ? null : e.surface === "terminal" ? (
-      <Link href={current.work.url} label={NEEDS_YOU} />
-    ) : (
-      <Markdown
-        key="needs-you"
-        text={`[${NEEDS_YOU}](${current.work.url})`}
-        onLinkPress={(link) => void browse($, link.href)}
-      />
-    );
     const notLive = live ? null : e.surface === "terminal" ? (
       <Button key="not-live" plain onPress={() => openPane($, "ticket")}>
         <Text color="warning">{NOT_LIVE}</Text>
@@ -265,8 +249,8 @@ export const register: Register = (on) => {
     let bar;
     if (e.surface === "terminal") {
       const third = Math.floor((e.props.bodyColumns - 1) / 3);
-      // The raised hand draws two cells wide, then its gap; not live takes its own width.
-      const after = live ? (waiting ? 3 : 0) : NOT_LIVE.length + 1;
+      // Not live takes its own width, then its gap.
+      const after = live ? 0 : NOT_LIVE.length + 1;
       const cells = barCells(ticket.checklist, third - STATUS_GAP - status.length - 1 - after);
       bar = live ? (
         <Text>
@@ -352,7 +336,6 @@ export const register: Register = (on) => {
                   growing bar. */}
               <Box flexShrink={0}>{toggle}</Box>
               {bar}
-              {hand ? <Box flexShrink={0}>{hand}</Box> : null}
               {notLive ? <Box flexShrink={0}>{notLive}</Box> : null}
             </Box>
           </Box>
@@ -434,7 +417,7 @@ export const register: Register = (on) => {
           hotkey="w"
           plain
           dimColor={which !== "work"}
-          label={current?.work.needsYou ? `My work · ${current.work.needsYou}` : "My work"}
+          label="My work"
           onPress={() => update($, tab, () => "work")}
         />
       </Box>
@@ -452,15 +435,11 @@ export const register: Register = (on) => {
         </Box>
       );
     if (which === "work") {
-      const tickets = current.work.tickets;
-      const needing = tickets.filter((item) => item.needsYou && !item.here);
-      const rest = tickets.filter((item) => !needing.includes(item));
+      const tickets = current.work;
       const row = (item: WorkTicket) => (
         <Box key={`work-${item.id}`} flexDirection="column">
           <Box gap={1}>
-            <Text color={item.needsYou ? "warning" : "suggestion"}>
-              {STAGE_GLYPHS[item.status.category]}
-            </Text>
+            <Text color="suggestion">{STAGE_GLYPHS[item.status.category]}</Text>
             <Text weight="bold">{item.identifier}</Text>
             <Text wrap="truncate-end">{item.title}</Text>
             <Box flexGrow={1} />
@@ -486,22 +465,7 @@ export const register: Register = (on) => {
           {stale}
           {failure ? <Text color="error">{failure}</Text> : null}
           {tickets.length ? null : <Text dimColor>No open tickets are yours.</Text>}
-          {needing.length ? (
-            <Box flexDirection="column">
-              <Text weight="bold" color="warning">
-                Needs you
-              </Text>
-              {needing.map(row)}
-            </Box>
-          ) : null}
-          {rest.length ? (
-            <Box flexDirection="column">
-              <Text weight="bold" dimColor>
-                In flight
-              </Text>
-              {rest.map(row)}
-            </Box>
-          ) : null}
+          {tickets.length ? <Box flexDirection="column">{tickets.map(row)}</Box> : null}
         </Box>
       );
     }
@@ -894,11 +858,9 @@ async function advance($: EngineInterface, ticket: string, item: ViewItem) {
   await update($, notice, () => (changed.ok ? null : changed.error));
 }
 
-/** A work ticket's second line: what it waits on the person for, or its stage, and where it is live. */
+/** A work ticket's second line: its stage and progress, and where it is live. */
 function workDetail(item: WorkTicket) {
-  const state = item.needsYou
-    ? `Needs you: ${item.needsYou}`
-    : `${STAGE_LABELS[item.status.category]} ${item.checklist.done}/${item.checklist.total}`;
+  const state = `${STAGE_LABELS[item.status.category]} ${item.checklist.done}/${item.checklist.total}`;
   const live = item.sessions.length
     ? ` · live in ${item.sessions.map((session) => `${session.client} on ${session.computer}`).join(", ")}`
     : "";

@@ -24,8 +24,6 @@ export type ViewTicket = {
   checklist: Progress;
   next: string | null;
   items: ViewItem[];
-  /** The ticket's open requests, blocking first; the band links to them. */
-  requests: { id: string; kind: string; title: string; blocking: boolean }[];
   plan: { written: boolean };
 };
 
@@ -36,7 +34,6 @@ export type WorkTicket = {
   url: string;
   status: { name: string; category: Stage };
   checklist: Progress;
-  needsYou: string | null;
   here: boolean;
   sessions: { client: string; computer: string }[];
 };
@@ -46,8 +43,8 @@ export type View = {
   ticket: ViewTicket | null;
   title: string | null;
   line: string;
-  /** The person's open tickets, how many of the others need them, and their My clankers page. */
-  work: { needsYou: number; url: string; tickets: WorkTicket[] };
+  /** The person's open tickets: this session's first, then the rest. */
+  work: WorkTicket[];
 };
 
 export type PaneTab = "ticket" | "work";
