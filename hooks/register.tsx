@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from "claude-code";
 import type { PaneTab, Progress, Stage, View, ViewItem, ViewTicket, WorkTicket } from "./state";
 
 // Clanker Ship in Claude Code: a band above the prompt with the session's ticket and its
-// progress, a pane with its checklist and the person's other work, and messages that start a
+// progress, a pane with its checklist and the person's other work, and tasks that start a
 // turn. Its data comes from `clanker session connect`, which holds the session's connection to
 // Clanker Ship and prints one JSON line per change.
 
@@ -109,7 +109,7 @@ const MAX_BACKOFF_MS = 60_000;
 type Line =
   | { type: "status"; connected: boolean }
   | { type: "view"; view: View }
-  | { type: "message"; text: string };
+  | { type: "task"; text: string };
 
 type Ran<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -619,9 +619,9 @@ async function take($: EngineInterface, text: string) {
     await update($, connected, () => line.connected);
     if (line.connected) await update($, connectError, () => null);
   } else if (line.type === "view") await show($, line.view);
-  // A message starts a turn, shown as a message from the plugin: at once in an idle session, after
-  // the turn in a busy one.
-  else if (line.type === "message") void $.prompt.submit({ text: line.text });
+  // A task starts a turn, shown as a message from the plugin: at once in an idle session, after the
+  // turn in a busy one.
+  else if (line.type === "task") void $.prompt.submit({ text: line.text });
 }
 
 /**

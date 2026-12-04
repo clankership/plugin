@@ -33,7 +33,7 @@ their notifications.
    several, a call that names no workspace is refused with the list: pass the
    one the session's hook names as `workspace`, or ask them which one.
 2. Call `read_settings`. Tell the person their default team, which new tickets go
-   to when they name none, and whether new messages wake an idle Codex thread.
+   to when they name none, and whether new tasks wake an idle Codex thread.
 3. Ask whether to change either. Change them with `update_settings`, for example
    `{"set": {"defaultTeam": "WEB"}}`. In Codex, the plugin's page shows the same
    settings.
