@@ -63,7 +63,7 @@ async function handlePush(socket, msg) {
   }
   if (msg.type === "start-session") {
     const res = await runAgentApi(
-      ["new-conversation", "--title", msg.title, msg.prompt],
+      ["new-conversation", `--title=${msg.title}`, msg.prompt],
       msg.repoPath,
     );
     const sessionKey = res.ok ? parseConversationId(res.stdout) : null;

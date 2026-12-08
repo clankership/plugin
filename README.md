@@ -27,7 +27,7 @@ codex plugin add clanker-ship@clankership
 
 In Cursor, install **Clanker Ship** from the Cursor Marketplace once the listing is live.
 
-In Antigravity, clone the plugin into your Antigravity plugins folder (or run `agy plugin install https://github.com/clankership/plugin`):
+In Antigravity, clone the plugin into your Antigravity plugins folder, enable the **Clanker Ship Relay** sidecar (`clanker-ship/clanker-relay`) in Antigravity Customizations, and restart Antigravity:
 
 ```bash
 git clone --depth 1 https://github.com/clankership/plugin ~/.gemini/config/plugins/clanker-ship
@@ -35,12 +35,20 @@ git clone --depth 1 https://github.com/clankership/plugin ~/.gemini/config/plugi
 
 ## After install
 
-1. Restart your clanker (or start a new Antigravity session) so it loads the plugin.
+1. Restart your clanker so it loads the plugin (and in Antigravity, enable the `clanker-ship/clanker-relay` sidecar so live chat tasks push into open conversations).
 2. Sign in to Clanker Ship. In Claude Code, type `/mcp`, choose
    `plugin:clanker-ship:clanker-ship` and choose Authenticate. In Codex, Cursor
    and Antigravity, the clanker's first Clanker Ship call opens the sign-in page.
-3. Ask your clanker to set up Clanker Ship, then give it a task, such as "Fix this
-   bug" or "Build WEB-31".
+3. In your repository, sign in the CLI, link your workspace, and start the local daemon:
+
+   ```bash
+   clanker auth login
+   clanker link <workspace>
+   clanker setup --install-daemon
+   clanker doctor
+   ```
+
+4. Give your clanker a task, such as "Fix this bug" or "Build WEB-31".
 
 The plugin also installs the `clanker` CLI, about 320 MB with its own Node, Playwright
 and Chrome. The first session starts the install in the background, and `clanker`
