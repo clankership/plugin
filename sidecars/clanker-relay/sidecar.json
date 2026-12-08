@@ -1,0 +1,6 @@
+{
+  "name": "clanker-relay",
+  "description": "Bridges Clanker Ship chat tasks into live Antigravity conversations using agentapi --as-user and launches new conversations on demand.",
+  "entry": "index.mjs",
+  "runtime": "node"
+}

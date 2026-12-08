@@ -21,7 +21,13 @@ and in the ticket's chat, mentioning them, so they are notified.
 
 ## Steps
 
-1. Call `show_work`. In Codex, its first call signs you in through the browser;
+1. Run `clanker setup` (or `clanker doctor` if already configured) when a shell is
+   available. It verifies CLI sign-in, registers the current repository in
+   `repos.json`, starts the local `clanker daemon`, checks canonical clanker
+   identity parity, and checks Antigravity sidecar connectivity—**never edit the
+   repository's `AGENTS.md`**; Clanker Ship workflow rules live in the plugin
+   and hooks so repositories stay clean and drift-free.
+2. Call `show_work`. In Codex, its first call signs you in through the browser;
    let the person finish that. In Codex and ChatGPT it opens My work; elsewhere it
    answers with the person's open tickets as text. Claude Code lists no Clanker
    Ship tools until the person signs in: when `show_work` is missing there, ask
@@ -30,19 +36,13 @@ and in the ticket's chat, mentioning them, so they are notified.
    One sign-in works in every workspace they belong to. When they belong to
    several, a call that names no workspace is refused with the list: pass the
    one the session's hook names as `workspace`, or ask them which one.
-2. Call `read_settings`. Tell the person their default team, which new tickets go
-   to when they name none, and whether new tasks wake an idle Codex thread.
-3. Ask whether to change either. Change them with `update_settings`, for example
-   `{"set": {"defaultTeam": "WEB"}}`. In Codex, the plugin's page shows the same
-   settings.
-4. Tell the person what they can ask next: "What's on my plate?", "Fix this
-   bug" or "Build WEB-31", which run the `work-on-ticket` skill, or
-   "Set up testing" to run the `set-up-testing` skill so their tests run against
-   every environment. In Claude Code, each session is named after its ticket,
-   a band above the prompt shows the ticket's stage, progress and next step,
-   and its Ticket and My work buttons, or `/ticket` and `/work`, open a pane
-   with the ticket's checklist, where they check their own items, and their
-   other work. In Codex, My work is in the sidebar, a thread's side panel
-   shows the ticket linked to its branch or named in it, such as
-   `codex/web-31-promo`, and a file named for a ticket document, such as
-   `WEB-31.brief.md` or `WEB-31.plan.md`, opens in the document viewer.
+3. Call `read_settings`. Tell the person their default team, whether mentioning
+   you in chat starts new local sessions (`autoStartFromChat` /
+   `teammatesCanStartFromChat`), and whether new tasks wake idle Codex threads.
+4. Ask whether to change any setting. Change them with `update_settings`, for
+   example `{"set": {"defaultTeam": "WEB", "autoStartFromChat": true}}`, or in
+   Settings › Your clankers.
+5. Tell the person what they can ask next: "What's on my plate?", "Fix this
+   bug" or "Build WEB-31" (via `work-on-ticket`), mention you directly from team,
+   project, or ticket chat to start or continue a session, or say "Set up testing"
+   to run the `set-up-testing` skill.

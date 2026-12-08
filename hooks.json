@@ -21,7 +21,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": ".*(create_ticket|link_ticket_branch)$",
+        "matcher": ".*(create_ticket|link_ticket_branch|call_mcp_tool)$",
         "hooks": [
           {
             "type": "command",

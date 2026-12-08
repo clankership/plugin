@@ -9,6 +9,11 @@
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook.sh\" session-start cursor"
       }
     ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook.sh\" prompt cursor"
+      }
+    ],
     "stop": [
       {
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook.sh\" stop cursor"

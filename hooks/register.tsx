@@ -106,7 +106,7 @@ const MAX_BACKOFF_MS = 60_000;
 type Line =
   | { type: "status"; connected: boolean }
   | { type: "view"; view: View }
-  | { type: "task"; text: string };
+  | { type: "task"; task: { id: string }; text: string };
 
 type Ran<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -583,9 +583,18 @@ async function take($: EngineInterface, text: string) {
     await update($, connected, () => line.connected);
     if (line.connected) await update($, connectError, () => null);
   } else if (line.type === "view") await show($, line.view);
-  // A task starts a turn, shown as a message from the plugin: at once in an idle session, after the
-  // turn in a busy one.
-  else if (line.type === "task") void $.prompt.submit({ text: line.text });
+  // A task starts a turn and ACKs delivery only after prompt submission succeeds; failures NACK
+  // so Clanker Ship can re-route the task to another live session or start a fresh one.
+  else if (line.type === "task") {
+    const session = await $.session.id();
+    try {
+      await $.prompt.submit({ text: line.text });
+      await run($, ["task", "ack", line.task.id, "--client", "claude", "--session", session]);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      await run($, ["task", "nack", line.task.id, "--client", "claude", "--error", message]);
+    }
+  }
 }
 
 /**
@@ -612,7 +621,7 @@ async function connect($: EngineInterface) {
     const started = await $.clock.now();
     try {
       const stream = $.process.spawn({
-        argv: await cli($, ["session", "connect", "--session", session]),
+        argv: await cli($, ["session", "connect", "--manual-ack", "--session", session]),
       });
       child = stream;
       let buffer = "";
