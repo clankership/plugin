@@ -27,25 +27,24 @@ codex plugin add clanker-ship@clankership
 
 In Cursor, install **Clanker Ship** from the Cursor Marketplace once the listing is live.
 
-In Antigravity, clone the plugin into your Antigravity plugins folder, enable the **Clanker Ship Relay** sidecar (`clanker-ship/clanker-relay`) in Antigravity Customizations, and restart Antigravity:
+In Antigravity, run the one-line terminal installer (installs the CLI and plugin, enables the `clanker-ship/clanker-relay` sidecar, signs in, and starts the local daemon):
 
 ```bash
-git clone --depth 1 https://github.com/clankership/plugin ~/.gemini/config/plugins/clanker-ship
+curl -fsSL https://clankership.com/install/antigravity | sh
 ```
+
+Or copy the Antigravity setup prompt from **Settings › Your clankers** and paste it directly into Antigravity.
 
 ## After install
 
-1. Restart your clanker so it loads the plugin (and in Antigravity, enable the `clanker-ship/clanker-relay` sidecar so live chat tasks push into open conversations).
+1. Restart your clanker so it loads the plugin (and in Antigravity, if you did not use the terminal installer, enable the `clanker-ship/clanker-relay` sidecar in Customizations before restarting).
 2. Sign in to Clanker Ship. In Claude Code, type `/mcp`, choose
    `plugin:clanker-ship:clanker-ship` and choose Authenticate. In Codex, Cursor
    and Antigravity, the clanker's first Clanker Ship call opens the sign-in page.
-3. In your repository, sign in the CLI, link your workspace, and start the local daemon:
+3. In your repository, run all-in-one setup (signs in the CLI if needed, links your workspace, installs and starts the local daemon, and checks health):
 
    ```bash
-   clanker auth login
-   clanker link <workspace>
-   clanker setup --install-daemon
-   clanker doctor
+   clanker setup
    ```
 
 4. Give your clanker a task, such as "Fix this bug" or "Build WEB-31".
