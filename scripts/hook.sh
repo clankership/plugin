@@ -3,7 +3,7 @@
 # call, reports what the session does and when it waits on its person, and hands the clanker its
 # new Clanker Ship tasks through `clanker hook`. Until the CLI is installed, or if it fails, it
 # does nothing, so a hook never stops the session.
-# Usage: hook.sh <session-start|prompt|tool|activity|approval|stop> <claude|codex|cursor|antigravity>
+# Usage: hook.sh <session-start|session-end|prompt|tool|activity|approval|stop> <claude|codex|cursor|antigravity>
 EVENT="$1"
 CLIENT="$2"
 run_hook() {

@@ -73,6 +73,17 @@
           }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook.sh\" session-end claude",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   },
   "modules": ["./register.tsx"]
