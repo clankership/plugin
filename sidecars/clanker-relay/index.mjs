@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { connect } from "node:net";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 /**
@@ -9,16 +11,37 @@ import { join } from "node:path";
  * `agentapi send-message --as-user`) and `start-session` (via `agentapi new-conversation`).
  */
 
-const SOCKET_PATH =
-  process.platform === "win32"
-    ? "\\\\.\\pipe\\clanker-ship-daemon"
-    : join(homedir(), ".config", "clanker", "daemon.sock");
+function resolveSocketPath() {
+  if (process.platform === "win32") return "\\\\.\\pipe\\clanker-ship-daemon";
+  const preferred = join(
+    process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), ".config"),
+    "clanker",
+    "daemon.sock",
+  );
+  if (preferred.length <= 96) return preferred;
+  const hash = createHash("sha256").update(preferred).digest("hex").slice(0, 12);
+  return join(tmpdir(), `clanker-${hash}.sock`);
+}
 
+const SOCKET_PATH = resolveSocketPath();
 const RECONNECT_MS = 3_000;
 
+function resolveAgentApi() {
+  const exe = process.env.ANTIGRAVITY_AGENTAPI_EXE?.trim();
+  if (exe && existsSync(exe)) return { bin: exe, prefix: ["agentapi"] };
+  const defaultBin = join(homedir(), ".gemini", "antigravity", "bin", "agentapi");
+  if (existsSync(defaultBin)) return { bin: defaultBin, prefix: [] };
+  return { bin: "agentapi", prefix: [] };
+}
+
 function runAgentApi(args, cwd) {
+  const { bin, prefix } = resolveAgentApi();
+  const safeCwd = cwd && existsSync(cwd) ? cwd : undefined;
   return new Promise((resolve) => {
-    const child = spawn("agentapi", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(bin, [...prefix, ...args], {
+      cwd: safeCwd,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => {
@@ -30,7 +53,10 @@ function runAgentApi(args, cwd) {
     child.on("error", (error) => resolve({ ok: false, error: error.message, stdout: "" }));
     child.on("close", (code) => {
       if (code === 0) resolve({ ok: true, stdout, error: "" });
-      else resolve({ ok: false, stdout, error: stderr.trim() || `agentapi exited ${code}` });
+      else {
+        const detail = [stderr.trim(), stdout.trim()].filter(Boolean).join("\n");
+        resolve({ ok: false, stdout, error: detail || `agentapi exited ${code}` });
+      }
     });
   });
 }
@@ -50,7 +76,7 @@ function parseConversationId(stdout) {
 
 async function handlePush(socket, msg) {
   if (msg.type === "deliver-task") {
-    const res = await runAgentApi(["send-message", "--as-user", msg.sessionKey, msg.prompt]);
+    const res = await runAgentApi(["send-message", "--as-user", "--", msg.sessionKey, msg.prompt]);
     socket.write(
       `${JSON.stringify({
         type: "deliver-result",
@@ -63,7 +89,7 @@ async function handlePush(socket, msg) {
   }
   if (msg.type === "start-session") {
     const res = await runAgentApi(
-      ["new-conversation", `--title=${msg.title}`, msg.prompt],
+      ["new-conversation", `--title=${msg.title}`, "--", msg.prompt],
       msg.repoPath,
     );
     const sessionKey = res.ok ? parseConversationId(res.stdout) : null;

@@ -271,6 +271,11 @@ task, or call `complete_task`, whose reply posts there.
 - A mention, a message in your direct chat or a reply in your thread: answer
   it right away, update the document it is about when the message is right,
   and answer in its thread. When you disagree, say why.
+- An untagged message in your linked ticket's chat (`listen`): review the
+  message and recent chat context. If it is directed at you, approves or
+  reviews your work, answers your question, or asks for your action, act on
+  it and reply in its thread (`replyTo`). If it is not directed at you, stay
+  silent in chat and call `complete_task` without a reply.
 
 ## When the work changes
 
