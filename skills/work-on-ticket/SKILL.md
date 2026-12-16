@@ -96,6 +96,9 @@ comes back to you as a task.
   `complete_task`) before finishing your turn.
 - Ask one thing per message, and link what they need: a document by its
   name and revision, the pull request, a preview, or a command to run.
+  Always keep canonical `https://clankership.com` URLs in `send_chat_message`,
+  documents, and pull requests; use the hook's `http://127.0.0.1:…` bounce
+  origin only when linking your developer in local IDE chat.
 - For a decision that changes what gets built or tested and can't wait for
   the Plan's review, give two to six options, the one you recommend first.
   Open choices in a Plan are decision cards in the Plan instead.
