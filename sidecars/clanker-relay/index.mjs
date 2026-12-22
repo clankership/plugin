@@ -8,9 +8,10 @@ import { fileURLToPath } from "node:url";
 
 /**
  * Antigravity plugin sidecar for Clanker Ship.
- * Connects to the local `clanker daemon` IPC socket, handles `deliver-task` and `start-session`,
- * and polls Antigravity's local Language Server for unarchived conversations so ticket sessions
- * stay live across idle periods and daemon restarts.
+ * Connects to the local `clanker daemon` IPC socket, handles `deliver-task`, `start-session`, and
+ * `rename-session` (via `ConversationService/UpdateConversation`), and polls Antigravity's local
+ * Language Server for unarchived conversations so ticket sessions stay live across idle periods
+ * and daemon restarts.
  */
 
 const RECONNECT_MS = 1_500;
@@ -35,6 +36,32 @@ function resolveSocketPath() {
 }
 
 const SOCKET_PATH = resolveSocketPath();
+const RENAME_TIMEOUT_MS = 1_500;
+
+async function renameConversation(conversationId, title) {
+  const address = process.env.ANTIGRAVITY_LS_ADDRESS?.trim();
+  const csrfToken = process.env.ANTIGRAVITY_CSRF_TOKEN?.trim();
+  if (!address || !csrfToken || !conversationId || !title) {
+    return { ok: false, error: "Missing ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN." };
+  }
+  try {
+    const res = await fetch(`http://${address}/product.v1.ConversationService/UpdateConversation`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Connect-Protocol-Version": "1",
+        "x-antigravity-csrf-token": csrfToken,
+      },
+      body: JSON.stringify({ conversationId, annotations: { title } }),
+      signal: AbortSignal.timeout(RENAME_TIMEOUT_MS),
+    });
+    return res.ok
+      ? { ok: true }
+      : { ok: false, error: `UpdateConversation returned ${res.status}` };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
 
 function resolveAgentApi() {
   const exe = process.env.ANTIGRAVITY_AGENTAPI_EXE?.trim();
@@ -305,6 +332,9 @@ async function handlePush(socket, msg) {
       msg.repoPath,
     );
     const sessionKey = res.ok ? parseConversationId(res.stdout) : null;
+    if (sessionKey && msg.title) {
+      await renameConversation(sessionKey, msg.title).catch(() => {});
+    }
     writeJson(socket, {
       type: "deliver-result",
       requestId: msg.requestId,
@@ -312,6 +342,16 @@ async function handlePush(socket, msg) {
       ...(sessionKey ? { sessionKey } : { error: res.error || "Missing conversationId." }),
     });
     void pollAndSync(socket);
+    return;
+  }
+  if (msg.type === "rename-session") {
+    const res = await renameConversation(msg.sessionKey, msg.title);
+    writeJson(socket, {
+      type: "deliver-result",
+      requestId: msg.requestId,
+      ok: res.ok,
+      ...(res.ok ? {} : { error: res.error }),
+    });
   }
 }
 
@@ -343,7 +383,11 @@ function connectToDaemon() {
       if (!line) continue;
       try {
         const msg = JSON.parse(line);
-        if (msg.type === "deliver-task" || msg.type === "start-session") {
+        if (
+          msg.type === "deliver-task" ||
+          msg.type === "start-session" ||
+          msg.type === "rename-session"
+        ) {
           void handlePush(socket, msg);
         }
       } catch {
