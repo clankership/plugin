@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,6 +37,25 @@ function resolveSocketPath() {
 
 const SOCKET_PATH = resolveSocketPath();
 const RENAME_TIMEOUT_MS = 1_500;
+const SCRIPT_PATH = fileURLToPath(import.meta.url);
+
+function hashScript(path) {
+  try {
+    return createHash("sha256").update(readFileSync(path)).digest("hex");
+  } catch {
+    return null;
+  }
+}
+
+const STARTUP_SCRIPT_HASH = hashScript(SCRIPT_PATH);
+
+function exitIfScriptUpdated() {
+  if (!STARTUP_SCRIPT_HASH) return;
+  const current = hashScript(SCRIPT_PATH);
+  if (current && current !== STARTUP_SCRIPT_HASH) {
+    process.exit(0);
+  }
+}
 
 async function renameConversation(conversationId, title) {
   const address = process.env.ANTIGRAVITY_LS_ADDRESS?.trim();
@@ -189,6 +208,7 @@ async function listUnarchivedConversations(lsAddress, csrfToken) {
     const data = await response.json();
     const list = Array.isArray(data?.conversations) ? data.conversations : [];
     for (const item of list) {
+      if (item?.annotations?.archived === true) continue;
       const id = cleanString(item?.id);
       if (!id || seen.has(id)) continue;
       seen.add(id);
@@ -233,8 +253,10 @@ function writeJson(socket, payload) {
 let activeSocket = null;
 let pollInFlight = false;
 let pollQueued = false;
+let lastPollError = null;
 
 async function pollAndSync(socket) {
+  exitIfScriptUpdated();
   const lsAddress = cleanString(process.env.ANTIGRAVITY_LS_ADDRESS);
   const csrfToken = cleanString(process.env.ANTIGRAVITY_CSRF_TOKEN);
   if (!lsAddress || !csrfToken) return;
@@ -247,6 +269,7 @@ async function pollAndSync(socket) {
   pollInFlight = true;
   try {
     const conversations = await listUnarchivedConversations(lsAddress, csrfToken);
+    lastPollError = null;
     const now = Date.now();
     const activeIds = new Set(conversations.map((item) => item.id));
     for (const id of metadataCache.keys()) {
@@ -288,8 +311,13 @@ async function pollAndSync(socket) {
       lsAddress,
       sessions,
     });
-  } catch {
-    // Leave existing live sessions untouched until the next poll succeeds.
+  } catch (error) {
+    // Leave existing live sessions untouched until the next poll succeeds; log once per error streak.
+    const detail = error instanceof Error ? error.message : String(error);
+    if (detail !== lastPollError) {
+      lastPollError = detail;
+      process.stderr.write(`clanker-relay: poll failed: ${detail}\n`);
+    }
   } finally {
     pollInFlight = false;
     if (pollQueued) {
@@ -344,6 +372,9 @@ async function handlePush(socket, msg) {
     void pollAndSync(socket);
     return;
   }
+  if (msg.type === "restart-sidecar") {
+    process.exit(0);
+  }
   if (msg.type === "rename-session") {
     const res = await renameConversation(msg.sessionKey, msg.title);
     writeJson(socket, {
@@ -369,7 +400,7 @@ function connectToDaemon() {
 
   socket.on("connect", () => {
     activeSocket = socket;
-    writeJson(socket, { type: "sidecar-hello", client: "antigravity" });
+    writeJson(socket, { type: "sidecar-hello", client: "antigravity", supportsRestart: true });
     void pollAndSync(socket);
   });
 
@@ -386,7 +417,8 @@ function connectToDaemon() {
         if (
           msg.type === "deliver-task" ||
           msg.type === "start-session" ||
-          msg.type === "rename-session"
+          msg.type === "rename-session" ||
+          msg.type === "restart-sidecar"
         ) {
           void handlePush(socket, msg);
         }
@@ -399,6 +431,8 @@ function connectToDaemon() {
   socket.on("error", scheduleReconnect);
   socket.on("close", scheduleReconnect);
 }
+
+process.on("SIGTERM", () => process.exit(0));
 
 setInterval(() => {
   if (activeSocket && !activeSocket.destroyed && activeSocket.writable) {
